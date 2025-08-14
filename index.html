@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz App - Neon Glow</title>
+<link href="https://fonts.googleapis.com/css?family=Orbitron:700&display=swap" rel="stylesheet">
+<style>
+/* Neon Glow Theme */
+body {
+    background: radial-gradient(circle at 80% 20%, #291c6e 0%, #00167d 65%, #060620 100%);
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Orbitron', 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+.quiz-container {
+    max-width: 500px;
+    width: 100%;
+    background: rgba(20,24,52,0.9);
+    border-radius: 24px;
+    box-shadow: 0 0 35px 8px #2c08ff55, 0 8px 50px #4300b540;
+    overflow: hidden;
+    animation: neonPop 1s cubic-bezier(.44,.56,.57,1.4);
+}
+.title {
+    background: linear-gradient(90deg, #9900ff 35%, #2debb0 100%);
+    color: #fff;
+    text-shadow: 0 0 18px #53ffed, 0 0 8px #ab29ff;
+    padding: 20px;
+    font-size: 2em;
+    text-align: center;
+    font-weight: bold;
+    animation: glowFade 2s infinite alternate;
+}
+#timer {
+    font-size: 1.1em;
+    text-align: right;
+    color: #32ffd5;
+    margin: 10px 20px;
+    font-weight: bold;
+}
+.card-question {
+    background: linear-gradient(120deg,#181637 85%,#352879 100%);
+    border-left: 7px solid #2debb0;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 14px;
+}
+.card-question .q-num {
+    color: #2debb0;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+.card-question .q-txt {
+    color: #fff;
+    font-size: 1.4em;
+    margin-bottom: 18px;
+}
+.options {
+    display: grid;
+    gap: 14px;
+}
+.option-btn {
+    padding: 20px 16px;
+    font-size: 1.4em;
+    font-weight: bold;
+    background: linear-gradient(90deg,#11095c,#2d3cff);
+    color: #fff;
+    border: 2px solid #db14e6;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: all .25s;
+}
+.option-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+    background: linear-gradient(90deg,#2debb0,#9900ff);
+    color: #fff200;
+}
+.option-btn.correct {
+    background: linear-gradient(90deg,#fff700,#ffcc00);
+    color: #222;
+}
+.option-btn.wrong {
+    background: linear-gradient(90deg,#ff3b30,#c50000);
+    color: #fff;
+}
+.option-btn:disabled { opacity: 0.7; }
+.progress-bar {
+    width: 85%;
+    height: 10px;
+    background: #16125e;
+    border-radius: 10px;
+    margin: 20px auto 0;
+}
+.progress {
+    background: linear-gradient(90deg, #3cfee6, #f187fb);
+    height: 100%;
+    transition: width 0.5s;
+}
+.question-counter {
+    text-align: center;
+    color: #2debb0;
+    font-weight: bold;
+    margin: 10px;
+}
+#result {
+    display: none;
+    text-align: center;
+    color: #fff;
+    padding: 20px;
+}
+.fade-slide-out { animation: fadeSlideOut 0.6s forwards; }
+@keyframes fadeSlideOut { to { opacity: 0; transform: translateY(-20px);}}
+.fade-slide-in { animation: fadeSlideIn 0.6s forwards; }
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(20px);} to { opacity: 1; transform: translateY(0);}}
+</style>
+</head>
+<body>
+<div class="quiz-container">
+    <h1 class="title"> GAANEWALI CHIDIYA GRAMMAR(SYAM PRASAD)</h1>
+    <div id="timer"></div>
+    <div id="quiz"></div>
+    <div class="progress-bar"><div class="progress" id="progress"></div></div>
+    <div class="question-counter" id="question-counter"></div>
+    <div id="result"></div>
+</div>
+
+<script>
+/* ===== CONFIGURATION ===== */
+const CHOICE_COUNT = 4;           // Number of options per question
+const QUESTIONS_PER_GAME = 20;    // Number of questions per game
+const totalTime = 120;            // Quiz time in seconds
+/* ========================= */
+
+/* ===== QUESTIONS ARRAY ===== */
+const questions = [    
+ {
+
+    question: `एक "राजा" था। रेखांकित शब्द का लिंग बदलिए।`,
+
+    options: [`राणा`, `राणी`, `सग्नाट`, `देवी`],
+
+    answer: `राणी`
+
+  },
+
+  {
+
+    question: `सुंदर महल"– समास पहचानिए।`,
+
+    options: [`द्विगु`, `द्वंद्व`, `तत्तुरुष`, `कर्मधारय`],
+
+    answer: `कर्मधारय`
+
+  },
+
+  {
+
+    question: `संसार के कोने – कोने से यात्री महल देखने आते थे। इस वाक्य में पुनरुक्ति शब्द पहचानिए।`,
+
+    options: [`संसार`, `कोने – कोने`, `से`, `महल`],
+
+    answer: `कोने – कोने`
+
+  },
+
+  {
+
+    question: `जंगल" शब्द का अर्थ पहचानिए।`,
+
+    options: [`वन`, `बगीचा`, `वृक्ष`, `पृथ्वी`],
+
+    answer: `वन`
+
+  },
+
+  {
+
+    question: `राजा ने चिड़िया को कभी नहीं देखा था। इस वाक्य को पहचानिए कि वह किस काल में हैं?`,
+
+    options: [`भूत`, `भविष्यत`, `वर्तमान`, `संदिग्ध भूत`],
+
+    answer: `भूत`
+
+  },
+
+  {
+
+    question: `राजा ने अपने "सेवकों" को बुलाया। रेखांकित शब्द का लिंग बदलकर लिखिए।`,
+
+    options: [`सेविका`, `सेविकाएँ`, `सेवकी`, `सेवकियाँ`],
+
+    answer: `सेविकाएँ`
+
+  },
+
+  {
+
+    question: `संध्यासमय – विलोम शब्द पहचानिए।`,
+
+    options: [`सायं समय`, `प्रात: समय`, `दुपहर`, `ये सब`],
+
+    answer: `प्रात: समय`
+
+  },
+
+  {
+
+    question: `चिड़िया रास्ता भर अपना मीठा गाना सुनाती है। वाक्य में क्रिया को पहचानिए।`,
+
+    options: [`सुनाती`, `रास्ता भर`, `मीठा`, `अपना`],
+
+    answer: `सुनाती`
+
+  },
+
+  {
+
+    question: `सैनिक – शब्द का वचन बदलिए।`,
+
+    options: [`सैनिक`, `सैनिकें`, `सैनिकों`, `ये सब`],
+
+    answer: `सैनिक`
+
+  },
+
+  {
+
+    question: `राज दरबार – समास पहचानिए।`,
+
+    options: [`कर्मधारय`, `तत्पुरुष`, `अव्ययीभाव`, `बहुव्रीहि`],
+
+    answer: `तत्पुरुष`
+
+  },
+
+  {
+
+    question: `उन्हें एक लड़की मिली। वाक्य का वचन बदलिए।`,
+
+    options: [`उन्हें एक लड़का मिला।`, `उन्हें दो लड़के मिले।`, `उन्हें कई लड़कियाँ मिली।`, `उन्हें कोई लड़की नहीं मिली।`],
+
+    answer: `उन्हें कई लड़कियाँ मिली।`
+
+  },
+
+  {
+
+    question: `काम "समाप्त" करके वह लौट गया। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`अधूरा`, `पूरा`, `संपूर्ण`, `परिपूर्ण`],
+
+    answer: `अधूरा`
+
+  },
+
+  {
+
+    question: `सारी "प्रजा" राजा की अस्वस्थता के बारे में चिंतित थी। रेखांकित शब्द का अर्थ पहचानिए।`,
+
+    options: [`राजा लोग`, `राणियों`, `लोग`, `ये सब`],
+
+    answer: `लोग`
+
+  },
+
+  {
+
+    question: `कमजोर – शब्द का विलोम पहचानिए।`,
+
+    options: [`बलहीन`, `बल`, `मज़बूत`, `मज़दूर`],
+
+    answer: `मज़बूत`
+
+  },
+
+  {
+
+    question: `मेहनत शब्द का अर्थ पहचानिए।`,
+
+    options: [`परिश्रम`, `आलसी`, `अभ्यास`, `ये सब`],
+
+    answer: `परिश्रम`
+
+  },
+
+  {
+
+    question: `चिड़िया को देखने लोग दूर – दूर …….. आते थे।`,
+
+    options: [`के`, `को`, `से`, `में`],
+
+    answer: `से`
+
+  },
+
+  {
+
+    question: `मैं ने आपकी आँखों में खुशी के आँसू को देखे हैं। इस वाक्य में मुहावरेवाले शब्द को पहचानिए।`,
+
+    options: [`आपकी`, `खुशी के आँसू`, `आँखें`, `मैं ने`],
+
+    answer: `खुशी के आँसू`
+
+  },
+
+  {
+
+    question: `राजा ने चिड़िया ____कभी नहीं देखा था। उचित कारक चिह्न पहचानिए।`,
+
+    options: [`से`, `को`, `ने`, `में`],
+
+    answer: `को`
+
+  },
+
+  {
+
+    question: `चिड़िया को देखते ही सब की "जान में जान आ गयी।" इस वाक्य में रेखांकित शब्द क्या है?`,
+
+    options: [`कारक`, `कहावत`, `मुहावरा`, `विशेषण`],
+
+    answer: `मुहावरा`
+
+  },
+
+  {
+
+    question: `जैसे – जैसे वह गाना गाती वैसे – वैसे राजा की "अस्वस्थता" दूर होती। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`स्वच्छता`, `गंदगी`, `स्वस्थता`, `परिशुभ्रता`],
+
+    answer: `स्वस्थता`
+
+  },
+
+  {
+
+    question: `तुरंत वह राजा को संगीत सुनाने आ पहुँची। यह वाक्य इस काल में है?`,
+
+    options: [`वर्तमान`, `भूत`, `भविष्यत`, `संदिग्ध भूत`],
+
+    answer: `भूत`
+
+  },
+
+  {
+
+    question: `राजा की अस्वस्थता धीरे – धीरे दूर "हो गयी।" इस वाक्य में रेखांकित शब्द, शब्द भेद की दृष्टि से क्या है?`,
+
+    options: [`क्रिया`, `विशेषण`, `संज्ञा`, `क्रिया विशेषण`],
+
+    answer: `क्रिया`
+
+  },
+
+  {
+
+    question: `चिड़िया" राजा को अपना संगीत सुनाने तुरंत आ पहुँची। रेखांकित शब्द का वचन बदलने से यह होगा`,
+
+    options: [`चिड़ियाँ`, `चिड़िया`, `चिड़िएँ`, `चिड़ियियाँ`],
+
+    answer: `चिड़ियाँ`
+
+  },
+
+  {
+
+    question: `राजा की अस्वस्थता "दूर" हो गयी। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`पास`, `दूर`, `अदूर`, `इधर`],
+
+    answer: `पास`
+
+  },
+
+  {
+
+    question: `हमारे राजा तुम्हारा मधुर संगीत "सुनना"चाहते हैं। इस वाक्य में  क्रिया पहचानिए।`,
+
+    options: [`सुनना`, `तुम्हारा`, `संगीत`, `मधुर`],
+
+    answer: `सुनना`
+
+  },
+
+  {
+
+    question: `मैं" अपना संगीत मेहनत करनेवालों को भी सुनाना है।`,
+
+    options: [`संज्ञा`, `सर्वनाम`, `विशेषण`, `क्रिया`],
+
+    answer: `सर्वनाम`
+
+  },
+
+  {
+
+    question: `एक राजा था। इस वाक्य का वचन बदलने से`,
+
+    options: [`कई राजा थे।`, `केवल दो राजा थे।`, `तीन राजा थे।`, `ये सब ग़लत है।`],
+
+    answer: `कई राजा थे।`
+
+  },
+
+  {
+
+    question: `सैनिकों के अनुरोध पर लड़की ने चिड़िया …………. आवाज़ दी। रिक्त स्थानों की पूर्ति उचित कारक चिह्नों से कीजिए।`,
+
+    options: [`से`, `को`, `में`, `पर`],
+
+    answer: `को`
+
+  },
+
+  {
+
+    question: `निस्वार्थ – उपसर्ग पहचानिए।`,
+
+    options: [`र्थ`, `स्वार्थ`, `नि:`, `निस`],
+
+    answer: `नि:`
+
+  },
+
+  {
+
+    question: `वे सब आवाज़ ……… देखने लगे। रिक्त स्थान की पूर्ति उचित शब्द से कीजिए।`,
+
+    options: [`से`, `के`, `की ओर`, `अगर`],
+
+    answer: `की ओर`
+
+  },
+
+  {
+
+    question: `सोने का चिड़िया के लिए बनवाया पिंजरा गया।`,
+
+    options: [`चिड़िया के लिए सोने का पिंजरा बनवाया गया।`, `बनवाया गया पिंजरा सोने का चिड़िया के लिए।`, `पिंजरा बनवाया गया सोने का चिड़िया के लिए।`, `चिड़िया सोने का बनवाया गया पिंजरा।`],
+
+    answer: `चिड़िया के लिए सोने का पिंजरा बनवाया गया।`
+
+  },
+
+  {
+
+    question: `वह बहुत ही सुंदर महल में "रहता" था। रेखांकित शब्द का शब्द भेद पहचानिए।`,
+
+    options: [`संज्ञा`, `क्रिया`, `विशेषण`, `कारक`],
+
+    answer: `क्रिया`
+
+  },
+
+  {
+
+    question: `लड़की ने चिड़िया को आवाज़ दी। इस वाक्य में मुहावरेवाला शब्द पहचानिए।`,
+
+    options: [`लड़की`, `चिड़िया`, `को`, `आवाज़ देना`],
+
+    answer: `आवाज़ देना`
+
+  },
+
+  {
+
+    question: `चिड़िया की बातों ने राजा पर "गहरा असर डाला।" रेखांकित शब्द क्या है?`,
+
+    options: [`कारक`, `विशेषण`, `मुहावरा`, `समास`],
+
+    answer: `मुहावरा`
+
+  },
+
+  {
+
+    question: `मैं आप ……. पास रहूँगी। रिक्त स्थान की पूर्ति उचित कारक चिह्न से कीजिए।`,
+
+    options: [`के`, `की`, `से`, `में`],
+
+    answer: `के`
+
+  },
+
+  {
+
+    question: `लड़की सहित सभी "उपस्थित" थे। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`अनुपस्थित`, `हाजरी`, `गैरहाजरी`, `ये सब`],
+
+    answer: `अनुपस्थित`
+
+  },
+
+  {
+
+    question: `संगीत मनोरंजन ____एक साधन है। उचित कारक चिह्न पहचानिए।`,
+
+    options: [`से`, `में`, `का`, `की`],
+
+    answer: `का`
+
+  },
+
+  {
+
+    question: `लड़की" सही उत्तर दे सकती है। रेखांकित शब्द का लिंग बदलिए।`,
+
+    options: [`लड़के`, `लड़का`, `लड़कें`, `लड़कियाँ`],
+
+    answer: `लड़का`
+
+  },
+
+  {
+
+    question: `चिड़िया अपनी मधुर आवाज़ में गाती है। यह वाक्य किस काल में है?`,
+
+    options: [`भूत`, `भविष्यत`, `वर्तमान`, `संदिग्ध भूत`],
+
+    answer: `वर्तमान`
+
+  },
+
+  {
+
+    question: `लड़की पाठ पढ़ती है। इस वाक्य में क्रिया शब्द पहचानिए।`,
+
+    options: [`लड़की`, `पाठ`, `पढ़ती है।`, `कोई नहीं`],
+
+    answer: `पढ़ती है।`
+
+  },
+
+  {
+
+    question: `हमारे राजा तुम्हारा मधुर संगीत सुनना चाहते हैं। अर्थ की दृष्टि से इस वाक्य को पहचानिए।`,
+
+    options: [`विधानार्थक`, `संकेतार्थक`, `विस्मयार्थक`, `इच्छार्थक`],
+
+    answer: `इच्छार्थक`
+
+  },
+
+  {
+
+    question: `चिड़िया के लिए सोने का पिंजरा बनवाया गया। यह वाक्य किस काल में है?`,
+
+    options: [`भूत`, `भविष्यत`, `वर्तमान`, `तात्कालिक वर्तमान`],
+
+    answer: `भूत`
+
+  },
+
+  {
+
+    question: `चिड़िया की बातों ने राजा पर गहरा असर डाला। इस वाक्य में मुहावरेवाला शब्द पहचानिए।`,
+
+    options: [`चिड़िया की बातें`, `राजा पर`, `डाला गहरा`, `असर डालना`],
+
+    answer: `असर डालना`
+
+  },
+
+  {
+
+    question: `किसान हमारे अन्नदाता और सुखदाता हैं। रेखांकित शब्द क्या है?`,
+
+    options: [`समुच्चय बोधक`, `संबंध बोधक`, `संज्ञा`, `क्रिया`],
+
+    answer: `समुच्चय बोधक`
+
+  },
+
+  {
+
+    question: `असर डालना – मुहावरे का अर्थ क्या है?`,
+
+    options: [`प्रभाव डालना`, `आदर्श रखना`, `शिकायत करना`, `निंदा करना`],
+
+    answer: `प्रभाव डालना`
+
+  },
+
+  {
+
+    question: `‘किसान’ – शब्द का अर्थ पहचानिए।`,
+
+    options: [`कृषक`, `रेत`, `खेत`, `भिश्ती`],
+
+    answer: `कृषक`
+
+  },
+
+  {
+
+    question: `चिड़िया – शब्द का पर्याय पहचानिए।`,
+
+    options: [`पंख`, `पक्षी`, `तोता`, `मैना`],
+
+    answer: `पक्षी`
+
+  },
+
+  {
+
+    question: `सहायता करना उत्तम गुण है। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`लाभ पहुँचना`, `हानि करना`, `भलाई`, `याद करना`],
+
+    answer: `हानि करना`
+
+  },
+
+  {
+
+    question: `किसान हमारे "सुखदाता" हैं। रेखांकित शब्द में प्रत्यय पहचानिए।`,
+
+    options: [`सु`, `सुख`, `ता`, `दाता`],
+
+    answer: `दाता`
+
+  },
+
+  {
+
+    question: `मैं आपको भी अपना संगीत सुनाऊँगी। यह वाक्य इस काल में है?`,
+
+    options: [`भूत`, `भविष्यत`, `वर्तमान`, `आसन्न भूत`],
+
+    answer: `भविष्यत`
+
+  },
+
+  {
+
+    question: `चिड़िया ने राजा … अस्वस्थता के बारे में सुन लिया था। रिक्त स्थान की पूर्ति निम्न कारक चिह्नों में से उचित कारक चिह्न से कीजिए।`,
+
+    options: [`के`, `से`, `को`, `की`],
+
+    answer: `की`
+
+  },
+
+  {
+
+    question: `राजमहल"– समास पहचानिए।`,
+
+    options: [`द्विगु`, `द्वंद्व`, `तत्पुरुष`, `बहुव्रीहि`],
+
+    answer: `तत्पुरुष`
+
+  },
+
+  {
+
+    question: `चिड़िया का गाना सुनकर सभी मुग्ध हो गये। इस वाक्य में मुहावरेवाले शब्द पहचानिए।`,
+
+    options: [`चिड़िया का गाना`, `सुनकर सभी`, `हो गये`, `मुग्ध हो जाना`],
+
+    answer: `मुग्ध हो जाना`
+
+  },
+
+  {
+
+    question: `तुम यहीं हमारे "पास" रहो। रेखांकित शब्द का विलोम पहचानिए।`,
+
+    options: [`दूर`, `के नीचे`, `के पास`, `रहित`],
+
+    answer: `दूर`
+
+  },
+
+  {
+
+    question: `वे सब आवाज़ की ओर "देखने" लगे। रेखांकित शब्द क्या है?`,
+
+    options: [`संज्ञा`, `सर्वनाम`, `क्रिया`, `विशेषण`],
+
+    answer: `क्रिया`
+
+  },
+
+  {
+
+    question: `चिड़िया को देखते ही सब की "जान में जान आ गयी।" रेखांकित शब्द क्या है?`,
+
+    options: [`कारक`, `संज्ञा`, `मुहावरे`, `सर्वनाम`],
+
+    answer: `मुहावरे`
+
+  },
+
+  {
+
+    question: `राजा की आँखों में तो खुशी के आँसू आ गये। इस वाक्य में मुहावरेवाले शब्द को पहचानिए।`,
+
+    options: [`राजा की आँख`, `आँसू आना`, `खुशी के आँसू आ जाना`, `आँखों में तो`],
+
+    answer: `खुशी के आँसू आ जाना`
+
+  },
+
+  {
+
+    question: `सोने का पिंजरा बनवाया गया। इस वाक्य का वाच्य पहचानिए।`,
+
+    options: [`कर्म वाच्य`, `कर्तृ वाच्य`, `भाव वाच्य`, `ये सब`],
+
+    answer: `भाव वाच्य`
+
+  },
+
+  {
+
+    question: `सारे राज्य में चिड़िया के संगीत की धूम मच गयी। रेखांकित मुहावरेवाले शब्द का अर्थ पहचानिए।`,
+
+    options: [`धूम मच गयी`, `सारे राज्य`, `में`, `चिड़िया`],
+
+    answer: `धूम मच गयी`
+
+  },
+
+  {
+
+    question: `अस्वस्थता में उपसर्ग पहचानिए।`,
+
+    options: [`ता`, `अ`, `अस्व`, `यता`],
+
+    answer: `अ`
+
+  },
+
+  {
+
+    question: `वह बहुत रहता सुंदर था में महल। इस वाक्य का सीधा क्रम पहचानिए।`,
+
+    options: [`राजा वह रहता बहुत था महल सुंदर में।`, `वह राजा बहुत सुंदर महल में रहता था।`, `बहुत था सुंदर राजा महल में वह।`, `रहता सुंदर महल में वह राजा था।`],
+
+    answer: `वह राजा बहुत सुंदर महल में रहता था।`
+
+  },
+
+  {
+
+    question: `कोयल कू – कू – कू – कू "गाती है।" रेखांकित शब्द का शब्द भेद पहचानिए।`,
+
+    options: [`सर्वनाम`, `संज्ञा`, `क्रिया`, `विशेषण`],
+
+    answer: `क्रिया`
+
+  },
+
+  {
+
+    question: `मैं अपना गाना अवश्य "सुनाऊँगी।" रेखांकित शब्द का शब्द भेद पहचानिए।`,
+
+    options: [`क्रिया`, `संज्ञा`, `विशेषण`, `सर्वनाम`],
+
+    answer: `क्रिया`
+
+  },
+
+  {
+
+    question: `अशुद्ध वर्तनी वाला शब्द पहचानिए।`,
+
+    options: [`धरबार`, `उपस्थित`, `चिड़िया`, `मधुर`],
+
+    answer: `धरबार`
+
+  },
+
+  {
+
+    question: `चिड़िया रास्ते भर अपना मीठा – मीठा गाना सुनाती है। इस वाक्य में पुनरुक्तिवाले शब्द को पहचानिए।`,
+
+    options: [`रास्ते`, `चिड़िया`, `मीठा – मीठा`, `गाना`],
+
+    answer: `मीठा – मीठा`
+
+  },
+
+  {
+
+    question: `मेरा संगीत इन हरे भरे जंगलों, खेतों …… अच्छा लगता है। उचित शब्द से रिक्त स्थान भरिए।`,
+
+    options: [`में`, `यदि`, `और`, `तो`],
+
+    answer: `में`
+
+  },
+
+  {
+
+    question: `सहित – में उपसर्ग पहचानिए।`,
+
+    options: [`स`, `सह`, `त`, `हित`],
+
+    answer: `स`
+
+  },
+
+  {
+
+    question: `राजा ने चिड़िया को पकड़ लिया। वाच्य पहचानिए।`,
+
+    options: [`कर्तृ वाच्य`, `कर्म वाच्य`, `भाव वाच्य`, `कोई नहीं`],
+
+    answer: `कर्तृ वाच्य`
+
+  },
+
+  {
+
+    question: `सुखदाता, अन्नदाता किसान और हमारे हैं। इस वाक्य का सीधा क्रम पहचानिए।`,
+
+    options: [`किसान और हमारे सुखदाता और अन्नदाता हैं।`, `किसान हमारे सुखदाता और अन्नदाता हैं।`, `सुखदाता अन्नदाता किसान हमारे हैं।`, `ये सब गलत ही हैं।`],
+
+    answer: `किसान हमारे सुखदाता और अन्नदाता हैं।`
+
+  },
+
+  {
+
+    question: `अगले दिन दरबार लगा हुआ था। रचना की दृष्टि से इस वाक्य को पहचानिए।`,
+
+    options: [`सरल`, `मिश्रित`, `शिथिल`, `जटिल`],
+
+    answer: `सरल`
+
+  },
+
+  {
+
+    question: `शुद्ध वर्तनी वाले शब्द को पहचानिए।`,
+
+    options: [`झंगल`, `विषय`, `लढ़खी`, `केत`],
+
+    answer: `विषय`
+
+  },
+
+  {
+
+    question: `क्या तुम उन्हें अपना गाना सुनाओगी? अर्थ की दृष्टि से वाक्य पहचानिए।`,
+
+    options: [`विधानार्थक`, `प्रश्नार्थक`, `संदेहार्थक`, `विस्मयार्थक`],
+
+    answer: `प्रश्नार्थक`
+
+  },
+
+  {
+
+    question: `उनकी आँखों में खुशी _____ आँसू गए। उचित शब्द से रिक्त स्थान भरिए।`,
+
+    options: [`के`, `की`, `में`, `पर`],
+
+    answer: `के`
+
+  },
+
+  {
+
+    question: `जैसे – जैसे वह गाना गाती। इस वाक्य में पुनरुक्ति शब्द पहचानिए।`,
+
+    options: [`जैसे – जैसे`, `गाना`, `गाती`, `नहीं`],
+
+    answer: `जैसे – जैसे`
+
+  },
+
+  {
+
+    question: `‘सुंदर महल’ समास पहचानिए।`,
+
+    options: [`द्विगु`, `द्वंद्व`, `अव्ययीभाव`, `कर्मधारय`],
+
+    answer: `कर्मधारय`
+
+  },
+
+  {
+
+    question: `यह एक सुंदर चिड़िया है। इस वाक्य में विशेषण शब्द पहचानिए।`,
+
+    options: [`यह`, `एक`, `सुंदर, छोटी`, `ये सब`],
+
+    answer: `सुंदर`
+
+  },
+
+  {
+
+    question: `सहानुभूति – शब्द का संधि विच्छेद पहचानिए।`,
+
+    options: [`सहानु + भूति`, `सह + अनुभूति`, `सहा + नुभूति`, `सहन + अनुभूति`],
+
+    answer: `सह + अनुभूति`
+
+  },
+
+  {
+
+    question: `संरक्षण में उपसर्ग पहचानिए।`,
+
+    options: [`सं`, `संर`, `ण`, `क्षण`],
+
+    answer: `सं`
+
+  },
+
+  {
+
+    question: `हवा धीमी – धीमी बह रही है। इस वाक्य में क्रिया विशेषण शब्द पहचानिए।`,
+
+    options: [`हवा`, `बह`, `रहा है।`, `धीमी – धीमी`],
+
+    answer: `धीमी – धीमी`
+
+  },
+
+  {
+
+    question: `सुंदरता में प्रत्यय पहचानिए।`,
+
+    options: [`सुं`, `ता`, `रता`, `सुंद`],
+
+    answer: `ता`
+
+  },
+
+  {
+
+    question: `वह "अस्वस्थ"हो गया। रेखांकित शब्द में उपसर्ग पहचानिए।`,
+
+    options: [`स्थ`, `अ`, `अस्व`, `स्वस्थ`],
+
+    answer: `अ`
+
+  },
+
+  {
+
+    question: `अन्नदाता – में प्रत्यय पहचानिए।`,
+
+    options: [`अ`, `अन्न`, `ता`, `दाता`],
+
+    answer: `दाता`
+
+  },
+
+  {
+
+    question: `सारे राज्य में चिड़िया के संगीत की "धूम मच गई।" रेखांकित शब्द क्या है?`,
+
+    options: [`कारक`, `संधि`, `क्रिया`, `मुहावरे`],
+
+    answer: `मुहावरे`
+
+  },
+
+  {
+
+    question: `चिड़िया की बातों ने राजा पर "गहरा असर डाला।" रेखांकित मुहावरे का अर्थ पहचानिए।`,
+
+    options: [`प्रभाव डालना`, `पैदा करना`, `घमंड करना`, `फैल जाना`],
+
+    answer: `प्रभाव डालना`
+
+  },
+
+  {
+
+    question: `उड़ती हुई चिड़िया वहाँ आयी और अपनी मधुर आवाज़ में गाने लगी। रचना की दृष्टि से इस वाक्य को पहचानिए।`,
+
+    options: [`सरल`, `संयुक्त`, `मिश्रित`, `शिथिल`],
+
+    answer: `संयुक्त`
+
+  },
+
+  {
+
+    question: `आवाज़ देना – इस मुहावरे वाला शब्द का अर्थ पहचानिए।`,
+
+    options: [`गालियाँ देना`, `पुकारना`, `रोकना`, `सराहना`],
+
+    answer: `पुकारना`
+
+  },
+
+  {
+
+    question: `मैं ने आपकी आँखों में *खुशी के आँसू" देखे हैं। रेखांकित शब्द क्या है?`,
+
+    options: [`मुहावरा`, `कारक`, `संज्ञा`, `क्रिया विशेषण`],
+
+    answer: `मुहावरा`
+
+  },
+
+  {
+
+    question: `जान में जान आना"– मुहावरे का अर्थ क्या है?`,
+
+    options: [`दुखित हो जाना`, `संतोष होना`, `प्रबल इच्छा होना`, `क्रोध में आना`],
+
+    answer: `संतोष होना`
+
+  },
+
+  {
+
+    question: `मनोरंजन – समास पहचानिए।`,
+
+    options: [`तत्पुरुष`, `अव्ययीभाव`, `कर्मधारय`, `द्विगु`],
+
+    answer: `तत्पुरुष`
+
+  },
+
+  {
+
+    question: `चिड़िया को देखने के लिए लोग दूर – दूर …… आते हैं। रिक्त स्थान की पूर्ति उचित कारक चिह्न से कीजिए।`,
+
+    options: [`में`, `से`, `के`, `की`],
+
+    answer: `से`
+
+  },
+
+  {
+
+    question: `चिड़िया – शब्द का बहुवचन रूप पहचानिए।`,
+
+    options: [`चिड़ी`, `चिड़ि`, `चिड़ियों`, `चिड़ियाँ`],
+
+    answer: `चिड़ियाँ`
+
+  },
+
+  {
+
+    question: `कल से सच्चे रास्ते पर चलने के लिए गोपाल ने बीड़ा उठाया। इस वाक्य में मुहावरेवाले शब्द को पहचानिए।`,
+
+    options: [`कल से`, `बीड़ा करना`, `बीड़ा उठाना`, `बैठ जाना`],
+
+    answer: `बीड़ा उठाना`
+   }
+   ];
+    /* ========================== */
+
+let remainingQuestions = [], score = 0, answered = 0, currentQuestionIndex = 0;
+let selectedQuestions = [], totalQuestions, timeLeft = totalTime, timerInterval;
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function getRandomQuestions(count) {
+    if (remainingQuestions.length < count) {
+        remainingQuestions = shuffleArray([...questions]);
+    }
+    const quizSet = remainingQuestions.slice(0, count);
+    remainingQuestions = remainingQuestions.slice(count);
+    return quizSet;
+}
+
+function getLimitedOptions(q) {
+    let wrongOptions = q.options.filter(o => o !== q.answer);
+    wrongOptions = shuffleArray(wrongOptions).slice(0, CHOICE_COUNT - 1);
+    return shuffleArray([q.answer, ...wrongOptions]);
+}
+
+function updateTimerDisplay() {
+    let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+    document.getElementById('timer').textContent =
+        `Time Left: ${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+function startTimer() {
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            showResult(true);
+        }
+    }, 1000);
+}
+
+function updateQuestionCounter() {
+    document.getElementById('question-counter').textContent =
+        `Question ${answered} of ${totalQuestions}`;
+}
+
+function updateProgress() {
+    document.getElementById('progress').style.width = `${(answered / totalQuestions) * 100}%`;
+}
+
+async function showQuestion(index) {
+    const quizDiv = document.getElementById('quiz');
+    if (index >= totalQuestions) {
+        if (quizDiv.firstChild) {
+            quizDiv.firstChild.classList.add('fade-slide-out');
+            await new Promise(r => setTimeout(r, 600));
+        }
+        showResult();
+        return;
+    }
+    if (quizDiv.firstChild) {
+        quizDiv.firstChild.classList.add('fade-slide-out');
+        await new Promise(r => setTimeout(r, 600));
+    }
+    quizDiv.innerHTML = '';
+    const q = selectedQuestions[index];
+    const questionDiv = document.createElement('div');
+    questionDiv.className = 'card-question fade-slide-in';
+    questionDiv.innerHTML = `<span class="q-num">Q${index + 1}.</span><span class="q-txt">${q.question}</span>`;
+    const optionsDiv = document.createElement('div');
+    optionsDiv.className = 'options';
+    getLimitedOptions(q).forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(btn, q.answer);
+        optionsDiv.appendChild(btn);
+    });
+    questionDiv.appendChild(optionsDiv);
+    quizDiv.appendChild(questionDiv);
+}
+
+function checkAnswer(button, correctAnswer) {
+    const buttons = button.parentElement.getElementsByTagName('button');
+    for (let btn of buttons) btn.disabled = true;
+    if (button.textContent === correctAnswer) {
+        button.classList.add('correct');
+        score++;
+    } else {
+        button.classList.add('wrong');
+        for (let btn of buttons) if (btn.textContent === correctAnswer) btn.classList.add('correct');
+    }
+    answered++;
+    updateQuestionCounter();
+    updateProgress();
+    setTimeout(() => { currentQuestionIndex++; showQuestion(currentQuestionIndex); }, 900);
+}
+
+function getFeedback(p) {
+    if (p >= 90) return "🌟 Excellent!";
+    else if (p >= 70) return "👍 Very good!";
+    else if (p >= 50) return "👌 Good!";
+    else return "💪 Keep trying!";
+}
+
+function showResult(timeout = false) {
+    clearInterval(timerInterval);
+    const quizDiv = document.getElementById('quiz'); quizDiv.innerHTML = '';
+    const perc = (score / totalQuestions) * 100, feedback = getFeedback(perc);
+    const elapsed = totalTime - timeLeft, m = Math.floor(elapsed / 60), s = elapsed % 60;
+    const resultDiv = document.getElementById('result'); resultDiv.style.display = 'block';
+    resultDiv.innerHTML = `<h2>Your Result</h2>${timeout ? '<p>⏰ Time is up!</p>' : ''}
+    <p>${feedback}</p><p>Score: ${score}/${totalQuestions}</p>
+    <p>Percentage: ${perc.toFixed(1)}%</p>
+    <p>Time Taken: ${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}</p>
+    <div style="margin-top:20px;">
+        <button onclick="retakeQuiz()" class="option-btn">🔄 Try Again</button>
+    </div>`;
+}
+
+function retakeQuiz() {
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('progress').style.width = '0';
+    createQuiz();
+}
+
+function createQuiz() {
+    selectedQuestions = getRandomQuestions(QUESTIONS_PER_GAME);
+    totalQuestions = selectedQuestions.length;
+    score = 0; answered = 0; currentQuestionIndex = 0; timeLeft = totalTime;
+    clearInterval(timerInterval);
+    startTimer();
+    showQuestion(currentQuestionIndex);
+    updateQuestionCounter();
+    updateProgress();
+}
+
+window.addEventListener("DOMContentLoaded", createQuiz);
+</script>
+</body>
+</html>
+
+
+
